@@ -1,0 +1,63 @@
+package com.ground.ship.config;
+
+
+import com.ground.ship.exception.BizException;
+import com.ground.ship.param.CommonResult;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * ClassName: ExceptionAdvice
+ * Description:
+ * date: 2024/3/11 20:13
+ * @author Wang
+ * @since JDK 1.8
+ */
+@Slf4j
+@Order(1)
+public class ExceptionAdvice {
+
+    @ExceptionHandler( value = BizException.class)
+    @ResponseBody
+    @ResponseStatus(value = HttpStatus.OK)
+    public CommonResult payBizExceptionHandler(BizException e){
+        log.error("handle payBiz exception:{}",e.getMessage());
+        return new CommonResult(false,e.getMessage(),null,e.getCode());
+    }
+
+    @ExceptionHandler( value = Exception.class)
+    @ResponseBody
+    @ResponseStatus(value = HttpStatus.OK)
+    public CommonResult exceptionHandler(Exception e){
+        log.error("handle system exception:{}",e);
+        return new CommonResult(false,"系统繁忙，请稍后重试");
+    }
+
+    /**
+     * 参数校验统一返回
+     * @param exception
+     * @return
+     * @throws Exception
+     */
+    @ExceptionHandler(value = MethodArgumentNotValidException.class)
+    public CommonResult MethodArgumentNotValidHandler(
+            MethodArgumentNotValidException exception) {
+        List<String> invalidArguments = new ArrayList<>();
+        if (exception.getBindingResult() != null) {
+            for (FieldError error : exception.getBindingResult().getFieldErrors()) {
+                invalidArguments.add(error.getDefaultMessage());
+            }
+        }
+        return new CommonResult(false,String.join(";",invalidArguments));
+    }
+
+}
